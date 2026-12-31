@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import {
   CSP,
   SCRIPTS_INLINE_PERMITIDOS,
+  construirCSP,
   construirCabeceras,
   construirRutaCabeceras,
   yaPresente,
@@ -18,7 +19,7 @@ const sha256 = (s) => 'sha256-' + crypto.createHash('sha256').update(s).digest('
 describe('construirCabeceras', () => {
   const headers = construirCabeceras();
 
-  it('incluye las seis cabeceras OWASP básicas', () => {
+  it('incluye las cabeceras OWASP básicas y de aislamiento cross-origin', () => {
     expect(Object.keys(headers).sort()).toEqual(
       [
         'Content-Security-Policy',
@@ -27,8 +28,15 @@ describe('construirCabeceras', () => {
         'Strict-Transport-Security',
         'X-Content-Type-Options',
         'X-Frame-Options',
+        'Cross-Origin-Opener-Policy',
+        'Cross-Origin-Resource-Policy',
       ].sort(),
     );
+  });
+
+  it('COOP same-origin y CORP same-origin', () => {
+    expect(headers['Cross-Origin-Opener-Policy']).toBe('same-origin');
+    expect(headers['Cross-Origin-Resource-Policy']).toBe('same-origin');
   });
 
   it('HSTS con preload e includeSubDomains', () => {
@@ -78,10 +86,30 @@ describe('CSP', () => {
     expect(CSP).toContain("img-src 'self' data: https://cdn.sanity.io");
   });
 
-  it('toolbar de preview de Vercel permitida (solo se carga en previews)', () => {
-    const scriptSrc = CSP.split('; ').find((d) => d.startsWith('script-src'));
+  it('toolbar de preview de Vercel permitida fuera de producción', () => {
+    const preview = construirCSP({ produccion: false });
+    const scriptSrc = preview.split('; ').find((d) => d.startsWith('script-src'));
     expect(scriptSrc).toContain('https://vercel.live');
-    expect(CSP).toContain('connect-src');
+    expect(preview).toMatch(/connect-src[^;]*https:\/\/vercel\.live/);
+    expect(preview).toMatch(/frame-src[^;]*https:\/\/vercel\.live/);
+  });
+
+  it('en producción vercel.live queda fuera de toda la CSP', () => {
+    const prod = construirCSP({ produccion: true });
+    expect(prod).not.toContain('vercel.live');
+    // El resto de la política se mantiene intacta
+    expect(prod).toContain('https://cloud.umami.is');
+    expect(prod).toContain('https://www.youtube.com');
+    expect(prod).toContain('https://cdn.sanity.io');
+  });
+
+  it('construirCabeceras propaga el modo producción a la CSP', () => {
+    expect(construirCabeceras({ produccion: true })['Content-Security-Policy']).not.toContain(
+      'vercel.live',
+    );
+    expect(construirCabeceras({ produccion: false })['Content-Security-Policy']).toContain(
+      'vercel.live',
+    );
   });
 
   it('connect-src permite el script y el gateway de Umami Cloud', () => {

@@ -18,6 +18,20 @@ describe('esHrefSeguro', () => {
     expect(esHrefSeguro('data:text/html;base64,xxxx')).toBe(false);
     expect(esHrefSeguro('vbscript:msgbox')).toBe(false);
     expect(esHrefSeguro('')).toBe(false);
+    expect(esHrefSeguro('   ')).toBe(false);
+  });
+
+  it('rechaza URLs protocol-relative y con barra invertida', () => {
+    expect(esHrefSeguro('//evil.com')).toBe(false);
+    expect(esHrefSeguro('///evil.com')).toBe(false);
+    expect(esHrefSeguro('/\\evil.com')).toBe(false);
+    expect(esHrefSeguro('\\\\evil.com')).toBe(false);
+  });
+
+  it('rechaza http(s) mal formadas', () => {
+    expect(esHrefSeguro('https://')).toBe(false);
+    expect(esHrefSeguro('https://no-es-una-url')).toBe(true); // URL válida con host literal
+    expect(esHrefSeguro('http://exa mple.com')).toBe(false);
   });
 });
 
@@ -25,11 +39,21 @@ describe('esExterno', () => {
   it('marca http(s) fuera del dominio propio como externo', () => {
     expect(esExterno('https://youtube.com/watch')).toBe(true);
     expect(esExterno('https://www.elfutbolverdadero.com/a')).toBe(false);
+    expect(esExterno('https://ELFUTBOLVERDADERO.com/a')).toBe(false);
+  });
+
+  it('no confunde dominios que solo contienen el nombre propio', () => {
+    expect(esExterno('https://notelfutbolverdadero.com')).toBe(true);
+    expect(esExterno('https://elfutbolverdadero.com.evil.com')).toBe(true);
   });
 
   it('rutas relativas y anclas no son externas', () => {
     expect(esExterno('/categoria/foo/')).toBe(false);
     expect(esExterno('#ancla')).toBe(false);
+  });
+
+  it('una http(s) mal formada se trata como externa por seguridad', () => {
+    expect(esExterno('https://')).toBe(true);
   });
 });
 
