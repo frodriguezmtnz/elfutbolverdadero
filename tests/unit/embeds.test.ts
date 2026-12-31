@@ -48,6 +48,16 @@ describe('esEmbedPermitido', () => {
     expect(esEmbedPermitido('https://notyoutube.com/embed/abc')).toBe(false);
   });
 
+  it('solo admite rutas de reproductor de YouTube', () => {
+    expect(esEmbedPermitido('https://www.youtube.com/embed/abc?rel=0')).toBe(true);
+    expect(esEmbedPermitido('https://www.youtube.com/live/abc')).toBe(true);
+    expect(esEmbedPermitido('https://www.youtube.com/shorts/abc')).toBe(true);
+    expect(esEmbedPermitido('https://www.youtube.com/playlist?list=abc')).toBe(false);
+    expect(esEmbedPermitido('https://www.youtube.com/redirect?q=https://evil.com')).toBe(false);
+    expect(esEmbedPermitido('https://www.youtube.com/watch?v=abc')).toBe(false);
+    expect(esEmbedPermitido('https://www.youtube.com/')).toBe(false);
+  });
+
   it('rechaza http plano y esquemas peligrosos', () => {
     expect(esEmbedPermitido('http://www.youtube.com/embed/abc')).toBe(false);
     expect(esEmbedPermitido('javascript:alert(1)')).toBe(false);
