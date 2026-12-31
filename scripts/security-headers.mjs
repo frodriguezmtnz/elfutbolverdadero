@@ -50,44 +50,55 @@ export const SCRIPTS_INLINE_PERMITIDOS = [
 //  - youtube[-nocookie].com: iframes de embeds del cuerpo (los 53 embeds
 //    del dataset son www.youtube.com o self)
 //  - vercel.live: toolbar que Vercel SOLO inyecta en deployments de
-//    preview (en producción nada la carga, las entradas no casan con nada)
+//    preview. En producción se excluye por completo de la CSP (si no,
+//    un compromiso de vercel.live daría ejecución de script en la web
+//    publicada); la producción no carga nada de ese dominio.
 //  - style-src 'unsafe-inline': atributos style= generados en el render
 //    (colores dinámicos de categoría); los <script> inline no-JS
 //    (JSON-LD) son data blocks: no ejecutan y no requieren hash
 //  - frame-ancestors 'none' + X-Frame-Options DENY: evita clickjacking
-export const CSP = [
-  "default-src 'self'",
-  `script-src 'self' https://cloud.umami.is https://vercel.live ${SCRIPTS_INLINE_PERMITIDOS.map((h) => `'${h}'`).join(' ')}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://cdn.sanity.io",
-  "font-src 'self'",
-  "connect-src 'self' https://cloud.umami.is https://gateway.umami.is https://vercel.live",
-  "media-src 'self'",
-  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com https://vercel.live",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
+export function construirCSP({ produccion = process.env.VERCEL_ENV === 'production' } = {}) {
+  const vercelToolbar = produccion ? '' : ' https://vercel.live';
+  return [
+    "default-src 'self'",
+    `script-src 'self' https://cloud.umami.is${vercelToolbar} ${SCRIPTS_INLINE_PERMITIDOS.map((h) => `'${h}'`).join(' ')}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https://cdn.sanity.io",
+    "font-src 'self'",
+    `connect-src 'self' https://cloud.umami.is https://gateway.umami.is${vercelToolbar}`,
+    "media-src 'self'",
+    `frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com${vercelToolbar}`,
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+}
 
-export function construirCabeceras() {
+export const CSP = construirCSP();
+
+export function construirCabeceras({ produccion = process.env.VERCEL_ENV === 'production' } = {}) {
   return {
     'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
-    'Content-Security-Policy': CSP,
+    // Aísla el contexto de navegación (bloquea ventanas opener cross-origin)
+    // y evita que otros orígenes incrusten nuestros recursos.
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Cross-Origin-Resource-Policy': 'same-origin',
+    'Content-Security-Policy': construirCSP({ produccion }),
   };
 }
 
 // Ruta pass-through que aplica las cabeceras a TODAS las respuestas.
 // Marcador para idempotencia: el header X-Content-Type-Options solo lo
 // establece este script (ni Astro ni Vercel lo añaden por defecto).
-export function construirRutaCabeceras() {
+export function construirRutaCabeceras(opciones) {
   return {
     src: '/(.*)',
-    headers: construirCabeceras(),
+    headers: construirCabeceras(opciones),
     continue: true,
   };
 }
@@ -160,7 +171,7 @@ function main() {
         `✓ Inyectadas ${Object.keys(ruta.headers).length} cabeceras de seguridad (posición 0).`,
       );
       console.log('  HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy,');
-      console.log('  Permissions-Policy y Content-Security-Policy.');
+      console.log('  Permissions-Policy, COOP, CORP y Content-Security-Policy.');
     }
   } else {
     console.log('Cabeceras de seguridad ya presentes en config.json — nada que hacer.');
