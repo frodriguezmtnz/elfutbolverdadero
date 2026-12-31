@@ -32,10 +32,10 @@ const DRY_RUN = process.argv.includes('--dry-run');
 export const SCRIPTS_INLINE_PERMITIDOS = [
   // Boot de astro-reveal: window.__ASTRO_REVEAL__ + IntersectionObserver
   'sha256-MlTpMj8chxZeS1vRfdYTZwKrqVU7c8iP8aPhKP4JWj4=',
-  // Header sticky/smart scroll ([data-header])
-  'sha256-5rTu2DRXAKgScrQGL5VTJfmMdHmZ2ZGKDAvLcSAIDNc=',
-  // Failsafe del reveal (scroll/resize) — layouts/Base.astro
-  'sha256-uk6Cq0DWKQWtVTbyxEQBR5oMKdHoWE4HgpzrahaKSPw=',
+  // Header sticky/smart scroll ([data-header]) — Astro 7.5.x
+  'sha256-fS3UWCbz6Yajdd1GNaLVrm1gmili2bz4evsLX/h6WEU=',
+  // Failsafe del reveal (scroll/resize) — layouts/Base.astro — Astro 7.5.x
+  'sha256-mG3b5pz6fwssUPlh7OK9MYssM+mQKD2SfJKQ+bc+oKc=',
   // Carrusel [data-carrusel] — components/AnimataText.astro
   'sha256-0VoXi0491vEClkNDlz/xXPWOgAa6YM23zKTRTGTOwd8=',
 ];

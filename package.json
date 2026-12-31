@@ -10,6 +10,7 @@
     "build": "astro build && node scripts/legacy-redirects.mjs && node scripts/security-headers.mjs",
     "redirects:dry": "node scripts/legacy-redirects.mjs --dry-run",
     "headers:dry": "node scripts/security-headers.mjs --dry-run",
+    "security:audit": "node scripts/audit-check.mjs",
     "preview": "astro preview",
     "astro": "astro",
     "lint": "eslint .",
@@ -56,7 +57,12 @@
     },
     "@vercel/frameworks": {
       "smol-toml": "^1.9.1"
-    }
+    },
+    "ws": "8.23.4",
+    "tar": "8.2.3",
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
