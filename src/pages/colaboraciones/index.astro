@@ -7,8 +7,15 @@ import Icon from '../../components/Icon.astro';
 import { getWebsAmigas } from '../../lib/sanity';
 import { urlFor } from '../../lib/images';
 import { social } from '../../config/social';
+import { esHrefSeguro } from '../../lib/embeds';
 
 const webs = await getWebsAmigas();
+// Solo se enlaza si la URL de Sanity es http(s) válida: un javascript:/data:
+// accidental (o malicioso) en un documento queda como tarjeta sin enlace.
+const websSeguras = webs.map((web) => ({
+  ...web,
+  href: esHrefSeguro(web.url) && /^https?:\/\//i.test(web.url.trim()) ? web.url.trim() : null,
+}));
 ---
 
 <Base
@@ -31,13 +38,12 @@ const webs = await getWebsAmigas();
             </p>
           </div>
 
-          {webs.length > 0 ? (
+          {websSeguras.length > 0 ? (
             <div class="mt-8 mb-10 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
-              {webs.map((web, i) => (
+              {websSeguras.map((web, i) => (
                 <a
-                  href={web.url}
-                  target="_blank"
-                  rel="noopener"
+                  href={web.href ?? undefined}
+                  {...(web.href ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                   data-reveal="up"
                   style={`--reveal-index: ${i % 3}`}
                   class="group flex flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-md transition hover:border-primary hover:shadow-lg"
