@@ -31,6 +31,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm run security:audit
       - run: npm run lint
       - run: npm run format:check
       - run: npx astro check
